@@ -43,88 +43,79 @@ const clock = (date) =>
     hour: "2-digit",
     minute: "2-digit",
   });
+// Datos de ejemplo completamente ficticios. El historial y el aforo proceden
+// de la misma secuencia de entradas/salidas; no hay actividad real del hotel.
 function initial() {
   const t = now();
+  const names = [
+    "Laura Gómez", "Marc Soler", "David Navarro", "Elena Rostova",
+    "Sophie Laurent", "Álvaro Ferrer", "Nuria Vidal", "Daniel Molina",
+    "Clara Benavent", "Pablo Ríos", "Inés Calatayud", "Hugo Pastor",
+    "Emma Martin", "Jorge Beltrán", "Sara Costa", "Mateo Torres",
+    "Lucía Esteve", "Óscar Gil", "Marta Pons", "Adrián Navarro",
+    "Ana Sanz", "Rubén Serra", "Noelia Martí", "Víctor Salas",
+    "Paula Medina", "Nicolás Romano", "Celia Valls", "Sergio León",
+    "Marina Ortiz", "Alejandro Cano", "Isabel Soler", "Thomas Reed",
+    "Carla Pardo", "Gabriel Moreno", "Julia Santos", "Andrés Mora",
+  ];
+  const prices = { monthly: 50, quarterly: 130, annual: 480 };
+  const members = names.map((name, i) => {
+    const plan = i === 0 || i === 2 || i === 4 ? "monthly"
+      : i === 1 ? "quarterly" : i === 3 ? "annual" : PLAN_IDS[i % 3];
+    const expired = [4, 17, 26, 34].includes(i);
+    const discount = [8, 14, 21].includes(i);
+    const price = prices[plan] * (discount ? 0.9 : 1);
+    const duration = PLANS[plan].months * 30;
+    return {
+      id: `m${i + 1}`, name, plan,
+      expires: addDays(t, expired ? -(i % 7 + 1) : 5 + (i * 13 + 19) % (duration - 5)),
+      inside: false, price: Math.round(price * 100) / 100,
+      promoCode: discount ? "BIENVENIDA" : "",
+    };
+  });
+  const rooms = [304, "Pase huésped 002", 212, 107, 118, 205, 206, 218,
+    227, 301, 309, 312, 320, 401, 405, 412, 419, 501, 505, 510];
+  const guests = rooms.map((room, i) => ({
+    id: `g${i + 1}`, name: typeof room === "number" ? `Habitación ${room}` : room,
+    expires: addDays(t, i > 14 ? -(i % 4 + 1) : [1, 2, 4, 7][i % 4]),
+    inside: false,
+  }));
+  const logs = [];
+  const move = (person, kind, action, minutesAgo) => {
+    person.inside = action === "entrada";
+    logs.unshift({ name: person.name, kind, action,
+      at: new Date(t.getTime() - minutesAgo * 60_000).toISOString() });
+  };
+  // Twenty completed visits, followed by eight open visits and one recent exit.
+  // Visits are sequential, so historical occupancy also stays below capacity.
+  const visited = [...members.slice(5, 15), ...guests.slice(4, 14)];
+  visited.forEach((person, i) => {
+    const kind = i < 10 ? "member" : "guest";
+    move(person, kind, "entrada", 480 - i * 19);
+    move(person, kind, "salida", 465 - i * 19);
+  });
+  const open = [
+    [members[1], "member", 82], [guests[0], "guest", 74],
+    [members[2], "member", 66], [guests[1], "guest", 53],
+    [members[8], "member", 39], [members[13], "member", 24],
+    [guests[2], "guest", 12], [members[23], "member", 4],
+  ];
+  open.slice(0, 5).forEach(([person, kind, minutes]) => move(person, kind, "entrada", minutes));
+  move(guests[14], "guest", "entrada", 31);
+  move(members[13], "member", "entrada", 24);
+  move(guests[14], "guest", "salida", 17);
+  open.slice(6).forEach(([person, kind, minutes]) => move(person, kind, "entrada", minutes));
+  const promo = (id, name, code, percent, plan, from, until) => ({
+    id, name, code, percent, plan, active: true,
+    startsAt: localDate(new Date(t.getTime() + from * 86400000)),
+    endsAt: localDate(new Date(t.getTime() + until * 86400000)),
+  });
   return {
-    mode: "tablet",
-    prices: { monthly: 50, quarterly: 130, annual: 480 },
-    promos: [],
-    clientMemberId: "m1",
-    members: [
-      {
-        id: "m1",
-        name: "Laura Gómez",
-        plan: "monthly",
-        expires: addDays(t, 24),
-        inside: false,
-        price: 50,
-      },
-      {
-        id: "m2",
-        name: "Marc Soler",
-        plan: "quarterly",
-        expires: addDays(t, 55),
-        inside: true,
-        price: 130,
-      },
-      {
-        id: "m3",
-        name: "David Navarro",
-        plan: "monthly",
-        expires: addDays(t, 8),
-        inside: true,
-        price: 50,
-      },
-      {
-        id: "m4",
-        name: "Elena Rostova",
-        plan: "annual",
-        expires: addDays(t, 180),
-        inside: false,
-        price: 480,
-      },
-      {
-        id: "m5",
-        name: "Sophie Laurent",
-        plan: "monthly",
-        expires: addDays(t, -3),
-        inside: false,
-        price: 50,
-      },
-    ],
-    guests: [
-      {
-        id: "g1",
-        name: "Habitación 304",
-        expires: addDays(t, 2),
-        inside: true,
-      },
-      {
-        id: "g2",
-        name: "Pase huésped 002",
-        expires: addDays(t, 1),
-        inside: true,
-      },
-      {
-        id: "g3",
-        name: "Habitación 212",
-        expires: addDays(t, 4),
-        inside: true,
-      },
-    ],
-    logs: [
-      {
-        name: "Habitación 212",
-        kind: "guest",
-        action: "entrada",
-        at: t.toISOString(),
-      },
-      {
-        name: "Marc Soler",
-        kind: "member",
-        action: "entrada",
-        at: t.toISOString(),
-      },
+    mode: "tablet", prices, clientMemberId: "m1", members, guests, logs: logs.slice(0, 50),
+    promos: [
+      promo("p1", "Bienvenida al club", "BIENVENIDA", 10, "all", -20, 45),
+      promo("p2", "Plan trimestral", "TRIMESTRE15", 15, "quarterly", -5, 30),
+      promo("p3", "Anual de invierno", "INVIERNO20", 20, "annual", -10, 60),
     ],
   };
 }

@@ -14,6 +14,7 @@ Abre `index.html` en el navegador. No requiere instalación, compilación ni ser
 
 ## Funcionalidades
 
+- Datos ficticios de presentación: 36 socios (32 activos), 20 pases de huéspedes, 3 promociones y 50 movimientos. El aforo inicial es 8 de 12 (5 socios y 3 huéspedes); un reinicio de la demo carga estos datos.
 - Capacidad de ejemplo: 12 personas (modificable en `app.js`, constante `CAPACITY`, y en los textos de `index.html`).
 - Aforo: suma de huéspedes y socios que tienen `inside: true`.
 - Entradas bloqueadas si la credencial está caducada, ya figura dentro o se ha alcanzado el aforo máximo.
