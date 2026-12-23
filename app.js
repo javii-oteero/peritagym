@@ -1,5 +1,5 @@
 "use strict";
-// AURA Gym: demo sin backend, sin cobros y sin hardware. Todos los datos son ficticios.
+// PERITA Gym: demo sin backend, sin cobros y sin hardware. Todos los datos son ficticios.
 const KEY = "aura-gym-demo-v1",
   CAPACITY = 12;
 const PLANS = {
@@ -459,7 +459,7 @@ function render() {
   $("progressBar").style.background =
     n === CAPACITY ? "#b64c4c" : "var(--accent)";
   $("donut").style.background =
-    `conic-gradient(var(--accent) ${(members / CAPACITY) * 360}deg,#303842 ${(n / CAPACITY) * 360}deg,#f1eee7 0deg)`;
+    `conic-gradient(var(--accent) ${(members / CAPACITY) * 360}deg, #a4abb2 ${(members / CAPACITY) * 360}deg ${(n / CAPACITY) * 360}deg, #3b4149 ${(n / CAPACITY) * 360}deg 360deg)`;
   $("donutValue").textContent = n;
   $("spaceText").textContent =
     n === CAPACITY ? "Aforo completo" : "Espacio disponible";
@@ -569,7 +569,7 @@ function render() {
   const client =
     state.members.find((member) => member.id === state.clientMemberId) ||
     state.members.find((member) => member.id === "m1");
-  $("clientName").textContent = `Hola, ${client.name.split(" ")[0]}`;
+  $("clientName").textContent = client.name;
   $("clientPlan").textContent = `Plan ${PLANS[client.plan].name.toLowerCase()}`;
   $("clientPrice").textContent = money(client.price);
   $("clientQr").innerHTML = qrSvg(`PERITA:M:${client.id}`);
@@ -604,27 +604,27 @@ function updateMode() {
 }
 const pages = {
   dashboard: [
-    "OPERACIONES / RESUMEN",
+    "Operaciones",
     "Panel de control",
-    "Ocupación y accesos del gimnasio en tiempo real (simulado).",
+    "Consulta el aforo y los últimos movimientos.",
   ],
   access: [
-    "OPERACIONES / ACCESO",
+    "Operaciones",
     "Control de acceso",
     "Elige el equipo y simula entradas y salidas con QR o tarjetas.",
   ],
   members: [
-    "GESTIÓN / SOCIOS",
+    "Gestión",
     "Suscripciones",
     "Precios, promociones y altas desde el panel o la app del socio.",
   ],
   guest: [
-    "HOTEL / HUÉSPEDES",
+    "Hotel",
     "Pases de huéspedes",
     "Acceso temporal sin obligar al huésped a registrarse.",
   ],
   client: [
-    "EXPERIENCIA / SOCIO",
+    "Área de socios",
     "Vista del socio",
     "Así vería el cliente su aforo, suscripción y acceso.",
   ],
@@ -636,11 +636,16 @@ function navigate(target) {
     .forEach((x) => x.classList.toggle("hidden", x.id !== target));
   document
     .querySelectorAll(".nav")
-    .forEach((x) => x.classList.toggle("active", x.dataset.page === target));
+    .forEach((x) => {
+      const selected = x.dataset.page === target;
+      x.classList.toggle("active", selected);
+      if (selected) x.setAttribute("aria-current", "page");
+      else x.removeAttribute("aria-current");
+    });
   $("crumb").textContent = pages[target][0];
   $("pageTitle").textContent = pages[target][1];
   $("pageDesc").textContent = pages[target][2];
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: "auto" });
 }
 document.addEventListener("click", (e) => {
   const nav = e.target.closest("[data-page]");
